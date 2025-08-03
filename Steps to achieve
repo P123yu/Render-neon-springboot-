@@ -1,0 +1,149 @@
+
+
+
+#Pom.xml ===============================================================================================
+
+<dependency>
+	<groupId>me.paulschwarz</groupId>
+	<artifactId>spring-dotenv</artifactId>
+	<version>4.0.0</version>
+</dependency>
+
+
+
+#default env in spring boot while running spring application or building jar file ========================
+
+PORT=5000
+DDB_USERNAME=postgres
+DPW_PASSWORD=Piyush@l1
+DURL=localhost:5432
+DDB=prac
+
+
+# note we can override spring.dotenv using terminal   (which is helpful for use when we override .env jar file variables from render .env file)
+
+ex:-
+
+mvn spring-boot:run "-Dspring-boot.run.arguments=--DDB=prac1"
+
+
+# application.properties =====================================================================
+
+
+
+# === Server Port (optional) ===
+server.port=${PORT}
+
+# === Datasource Configuration for PostgreSQL ===
+spring.datasource.url=jdbc:postgresql://${DURL}/${DDB}
+spring.datasource.username=${DDB_USERNAME}
+spring.datasource.password=${DPW_PASSWORD}
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+# === JPA (Hibernate) Configuration for PostgreSQL ===
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+
+# === Logging (optional) ===
+logging.level.org.hibernate.SQL=DEBUG
+logging.level.org.hibernate.type.descriptor.sql=TRACE
+
+
+# RUN YOUR SPRINGBOOT ON LOCALHOST IF IT IS RUNNING FINE THEN NOW ITS TIME TO TEST IT ON SERVER  ************************************
+
+# STEP 1
+
+# make Dockerfile in spring boot  =====================================================================
+
+FROM maven:3.9-eclipse-temurin-21-jammy AS builder
+WORKDIR /app
+COPY pom.xml .
+RUN --mount=type=cache,target=/root/.m2 mvn dependency:go-offline
+COPY src ./src
+RUN mvn package -DskipTests
+FROM eclipse-temurin:21-jre-jammy
+WORKDIR /app
+COPY --from=builder /app/target/*.jar ./app.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]
+
+
+#STEP 2
+
+# in cmd (Build and push) ===============================================================================================
+
+docker build -t spring-crud-ren .
+docker tag spring-crud-ren piyush12singh/spring-crud-ren:1.0  
+docker push piyush12singh/spring-crud-ren:1.0 
+
+# once it is pushed to docker repository
+
+
+#STEP 3  =======================  (NEON will give virtual postgres database for free which is host on aws or asure we can select)
+	
+# OPEN NEON POSTGRES WEBSITE   (https://neon.com/)  ==> start for free ==> https://console.neon.tech/app/projects  => select project 
+after that you will get 
+
+
+psql 'postgresql://neondb_owner:npg_t4xTfCVlNy2p@ep-snowy-mode-aek68r1g-pooler.c-2.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require' 
+
+
+this kind of credentials 
+
+from above you will get    username = neondb_owner  and  password = npg_t4xTfCVlNy2p  and
+database name= neondb and database url= ep-snowy-mode-aek68r1g-pooler.c-2.us-east-2.aws.neon.tech
+
+# STEP 4
+so your env file looks like 
+
+
+PORT=5000
+DDB_USERNAME=neondb_owner
+DPW_PASSWORD=npg_t4xTfCVlNy2p
+DURL=ep-snowy-mode-aek68r1g-pooler.c-2.us-east-2.aws.neon.tech
+DDB=neondb 
+
+
+# STEP 5  (Open RENDER) ===> to host our backend application 
+
+note: render donot support java directly so we are using docker to host our springboot application 
+
+docker.io//piyush12singh/spring-crud-ren:1.0   ==> add this and set environment variables from step 4 and click on deploy
+
+==> you will see our application backend server which is deployed on render will connect to neon db for postgresql 
+
+https://spring-crud-ren-1-0.onrender.com  ==> this is the root url of our backend deployment  now we can make this as {{env}} for postman 
+
+https://spring-crud-ren-1-0.onrender.com/students  ==> do post operataion from postman for testing
+
+
+
+
+
+=======================================================================================COMPLETED=========================================================================================
+
+
+
+
+
+
+
+
+
+== others
+
+./mvnw spring-boot:build-image "-Dspring-boot.build-image.imageName=piyush12singh/spring-basic-get-render-image:01"
+
+docker tag spring-ren piyush12singh/spring-ren:1.0
+docker push piyush12singh/spring-ren:1.0
+
+
+mvn spring-boot:run "-Dspring-boot.run.arguments=--DDB=prac1"
+
+
+
+ docker build -t spring-ren . 
+ docker tag spring-ren piyush12singh/spring-ren:1.0                                                                 
+ docker push piyush12singh/spring-ren:1.0       
+
